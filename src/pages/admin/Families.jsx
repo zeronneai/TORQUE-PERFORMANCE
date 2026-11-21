@@ -5,6 +5,7 @@ import { useAdminData, PACK_INFO, parentName, normDate, daysUntil, expiryColor, 
 import { API_BASE } from '../../lib/apiBase'
 import { supabase } from '../../supabaseClient'
 import ManagePlayer from './ManagePlayer'
+import DeleteMember from './DeleteMember'
 
 const EMPTY_FORM = { parentName: '', email: '', phone: '', kidName: '', package: 'A', planType: 'monthly', kidName2: '', package2: 'A', planType2: 'monthly', startDate: '', paymentMethod: 'manual', specialPriceEnabled: false, specialPrice: '' }
 
@@ -47,6 +48,7 @@ export default function Families() {
   const [editParentName, setEditParentName]     = useState('')
   const [editParentSaving, setEditParentSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [deleteParent, setDeleteParent] = useState(null)   // parent_id being deleted
   const [tab, setTab] = useState('active')
   // Per-kid membership statuses (ALL statuses, not just active) + camp registrations,
   // loaded separately from useAdminData (which is active-only) so we can bucket players
@@ -568,7 +570,7 @@ export default function Families() {
       />
 
       {/* Edit Parent Modal */}
-      <Modal open={!!editParent} onClose={() => { setEditParent(null); setEditParentName('') }} title="Edit Parent Name" width={380}>
+      <Modal open={!!editParent} onClose={() => { setEditParent(null); setEditParentName('') }} title="Edit Parent" width={380}>
         <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
           <div>
             <label style={LBL}>Parent Name</label>
@@ -590,8 +592,20 @@ export default function Families() {
               {editParentSaving ? 'Saving…' : 'Save'}
             </button>
           </div>
+          <div style={{ borderTop:'1px solid var(--border2)', paddingTop:14 }}>
+            <button type="button" onClick={() => { setDeleteParent(editParent.parent_id); setEditParent(null); setEditParentName('') }}
+              style={{ background:'none', border:'none', padding:0, color:'#E63946', fontWeight:700, fontSize:13, cursor:'pointer' }}>
+              Delete member
+            </button>
+            <div style={{ fontSize:12, color:'var(--text3)', marginTop:4 }}>Removes the whole family, their login and Stripe subscriptions, so they can start over.</div>
+          </div>
         </div>
       </Modal>
+
+      {deleteParent && (
+        <DeleteMember parentId={deleteParent} onClose={() => setDeleteParent(null)}
+          onDeleted={async () => { setDeleteParent(null); await refetch() }} />
+      )}
 
       {/* Edit Player Modal */}
       <Modal open={!!editPlayer} onClose={() => { setEditPlayer(null); setEditName('') }} title="Edit Player Name" width={380}>
