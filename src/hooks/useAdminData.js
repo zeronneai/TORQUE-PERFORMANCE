@@ -67,6 +67,7 @@ export const PACK_INFO = {
   'AAA': { sessions: 12, price: 440, color: '#f39c12' },
   'MLB': { sessions: 20, price: 600, color: '#a78bfa' },
 }
+PACK_INFO['Winter Special'] = { sessions: 31, price: 415, color: '#38bdf8' }
 // Memberships store the full name ("Package A"); accept both spellings.
 for (const k of Object.keys(PACK_INFO)) PACK_INFO[`Package ${k}`] = PACK_INFO[k]
 

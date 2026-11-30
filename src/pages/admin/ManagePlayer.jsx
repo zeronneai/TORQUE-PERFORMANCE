@@ -17,6 +17,7 @@ const PACKAGES = [
   { name: 'Package AA',  sessions: 8 },
   { name: 'Package AAA', sessions: 12 },
   { name: 'Package MLB', sessions: 20 },
+  { name: 'Winter Special', sessions: 31 },
 ]
 const WEEKDAY_TIMES  = ['4:00 PM', '5:00 PM', '6:00 PM']
 const SATURDAY_TIMES = ['12:00 PM', '1:00 PM', '2:00 PM']

@@ -166,7 +166,7 @@ export default function AdminDashboard() {
 
   const SESSIONS_BY_PACKAGE = {
     'A': 4, 'Package A': 4, 'AA': 8, 'Package AA': 8,
-    'AAA': 12, 'Package AAA': 12, 'MLB': 20, 'Package MLB': 20,
+    'AAA': 12, 'Package AAA': 12, 'MLB': 20, 'Package MLB': 20, 'Winter Special': 31,
   }
 
   async function handleManualRenewal(isAnnual) {

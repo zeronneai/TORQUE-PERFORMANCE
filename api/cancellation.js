@@ -9,7 +9,7 @@ const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABAS
 
 const SUCCESS_URL = 'https://app.torquebaseball.us/?cancel=success';
 const CANCEL_URL  = 'https://app.torquebaseball.us';
-const PLAN_LABELS = { stand: 'Month-to-Month', m6: '6-Month', m12: '12-Month', annual: 'Annual' };
+const PLAN_LABELS = { winter: 'Winter Special', stand: 'Month-to-Month', m6: '6-Month', m12: '12-Month', annual: 'Annual' };
 
 // Consolidated cancellation endpoint (folds the former cancel-quote,
 // cancel-membership and create-cancellation-checkout into one function to stay

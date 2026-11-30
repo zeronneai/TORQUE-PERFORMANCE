@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { WINTER, winterOnSale, isWinter } from '../../lib/winter'
 import { Plus, LogOut, ChevronRight, Menu, X, Pencil } from 'lucide-react'
 import { Card, Avatar, Btn, Modal, ProgressBar, Label } from '../../components/UI'
 import { useUser, useClerk, useSession } from "@clerk/clerk-react"
@@ -65,6 +66,7 @@ const CANCEL_ENABLED = true
 // To update wording, edit the relevant block below, then bump CONTRACT_VERSION in
 // src/lib/contract.js so everyone must re-sign.
 const CONTRACT_TITLES = {
+  winter: 'Winter Special Monthly Agreement',
   stand:  'Month-to-Month Agreement',
   m6:     '6-Month Agreement',
   m12:    '12-Month Agreement',
@@ -73,6 +75,28 @@ const CONTRACT_TITLES = {
 
 // §3 TERM · §4 PAYMENT TERMS (incl. Chargeback Protection) · §5 CANCELLATION — vary per plan.
 const CONTRACT_TERMS = {
+  winter: (
+    <>
+      <p><b>3. TERM OF AGREEMENT</b></p>
+      <p>The Winter Special is a monthly membership with no long-term commitment. It includes one (1) training session per day, for all age groups.</p>
+      <p>This membership renews automatically every month at $415 until Client cancels. Client keeps the $415 monthly rate for as long as the membership stays active. If it is canceled, a new enrollment will be at the prices in effect at that time.</p>
+      <p><b>4. PAYMENT TERMS</b></p>
+      <ul>
+        <li>$415 is charged in advance each month to the payment method on file</li>
+        <li>Up to one (1) session per day; sessions do not roll over</li>
+        <li>Missed sessions are forfeited and non-refundable</li>
+        <li>Rescheduling requires a minimum of 12-hour notice</li>
+      </ul>
+      <p><b>Chargeback Protection:</b></p>
+      <p>Client agrees not to dispute or initiate chargebacks for valid charges. Any chargeback or payment dispute will result in immediate termination of services and Client agrees to reimburse Torque for all associated fees, including collection costs and legal expenses.</p>
+      <p><b>5. CANCELLATION POLICY</b></p>
+      <p>Client may cancel at any time with no cancellation fee. Cancellation takes effect at the end of the month already paid, and no further charges are made.</p>
+      <ul>
+        <li>No refunds will be issued for services rendered or unused sessions</li>
+        <li>No prorated refunds or partial credits will be given</li>
+      </ul>
+    </>
+  ),
   stand: (
     <>
       <p><b>3. TERM OF AGREEMENT</b></p>
@@ -872,6 +896,19 @@ export default function ParentPortal() {
         return
       }
 
+      // Winter Special: 1 session per day per player.
+      if (isWinter(bookingPlayer.active_membership)) {
+        const { data: sameDay } = await supabase.from('bookings').select('id')
+          .eq('parent_id', user.id).ilike('kid_name', bookingPlayer.kid_name)
+          .eq('session_date', bookingForm.date).eq('status', 'confirmed')
+        const others = (sameDay || []).filter(b => !rescheduleBooking || b.id !== rescheduleBooking.id)
+        if (others.length >= 1) {
+          alert(`The Winter Special includes 1 session per day. ${bookingPlayer.kid_name} already has a session that day, please choose another date.`)
+          setBookingLoading(false)
+          return
+        }
+      }
+
       const newBookingRow = {
         parent_id:    user.id,
         kid_name:     bookingPlayer.kid_name,
@@ -982,6 +1019,7 @@ export default function ParentPortal() {
   }
 
   const BILLING_LABELS = {
+    winter: 'Winter Special (Monthly)',
     stand: 'Month-to-Month',
     m6: '6-Month',
     m12: '12-Month',
@@ -1709,6 +1747,24 @@ export default function ParentPortal() {
         )}
 
         <div className="stagger" style={{ display:'grid', gridTemplateColumns:'1fr', gap:14, ...(tooYoungForTraining(selectedPlayer?.age) ? { opacity:0.4, pointerEvents:'none', filter:'grayscale(0.6)' } : {}) }}>
+          {winterOnSale() && (
+            <div style={{ padding:'20px 22px', borderRadius:12, background:'linear-gradient(135deg,#0D1B2A 0%,#1a3a66 100%)', color:'#fff', position:'relative', overflow:'hidden' }}>
+              <div style={{ position:'absolute', inset:0, background:'repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 2px,transparent 2px 10px)', pointerEvents:'none' }} />
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, flexWrap:'wrap', position:'relative' }}>
+                <div>
+                  <div style={{ fontSize:10, fontWeight:800, letterSpacing:'0.22em', color:'#7cb4ff', fontFamily:'var(--font-display)', fontStyle:'italic' }}>❄ LIMITED TIME · UNTIL JAN 31</div>
+                  <div style={{ fontFamily:'var(--font-display)', fontStyle:'italic', fontWeight:900, fontSize:'clamp(20px, 4.5vw, 30px)', letterSpacing:'0.04em', lineHeight:1.05, marginTop:4 }}>WINTER SPECIAL</div>
+                  <div style={{ fontSize:12, opacity:.8, marginTop:4 }}>Unlimited training · 1 session per day · All age groups</div>
+                  <div style={{ fontSize:11, opacity:.6, marginTop:2 }}>Keep the $415 price for as long as you stay. Cancel anytime.</div>
+                </div>
+                <div style={{ textAlign:'right' }}>
+                  <div style={{ fontFamily:'var(--font-display)', fontStyle:'italic', fontWeight:900, fontSize:'clamp(28px, 6vw, 42px)', lineHeight:1 }}>${WINTER.price}</div>
+                  <div style={{ fontSize:9, opacity:.7, letterSpacing:'0.2em', textTransform:'uppercase', marginTop:2 }}>per month</div>
+                  <button onClick={() => openWaiver(WINTER, 'winter', null, 'winter', WINTER.price)} className="btn-primary" style={{ marginTop:10, background:'#3b82f6', borderColor:'#3b82f6' }}>Get Winter Special</button>
+                </div>
+              </div>
+            </div>
+          )}
           {PACKS.map(pack => {
             const p6  = (pack.price * 0.90).toFixed(0)
             const p12 = (pack.price * 0.85).toFixed(0)
@@ -2071,7 +2127,7 @@ function ParentHome({ players, onAdd, onBuy, onEditSave, parentId, checkinStats 
                             strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - prog)} transform="rotate(-90 41 41)"
                             style={{ transition:'stroke-dashoffset 0.7s cubic-bezier(0.16,1,0.3,1)' }} />
                           <text x="41" y="40" textAnchor="middle" style={{ fontFamily:'var(--font-body)', fontSize:'22px', fontWeight:700, fill:'#0D1B2A', fontVariantNumeric:'tabular-nums' }}>{remaining}</text>
-                          <text x="41" y="55" textAnchor="middle" style={{ fontFamily:'var(--font-body)', fontSize:'10px', fill:'#66748A' }}>of {total}</text>
+                          <text x="41" y="55" textAnchor="middle" style={{ fontFamily:'var(--font-body)', fontSize:'10px', fill:'#66748A' }}>{isWinter(m) ? '1 per day' : `of ${total}`}</text>
                         </svg>
                       )
                     })()}
@@ -2248,7 +2304,7 @@ function SessionsPage({ players, bookings, onBook, onCancel, onReschedule }) {
                   <div style={{ display:'flex', alignItems:'center', gap:20 }}>
                     <div style={{ textAlign:'center' }}>
                       <div className="num" style={{ fontSize:56, lineHeight:1, color: remaining === 0 ? 'var(--muted2)' : remaining <= 2 ? '#FB8500' : 'var(--green2)' }}>{remaining}</div>
-                      <div style={{ fontSize:10, color:'var(--muted)', letterSpacing:'0.15em', textTransform:'uppercase', fontFamily:'var(--font-display)', marginTop:2 }}>of {total} remaining</div>
+                      <div style={{ fontSize:10, color:'var(--muted)', letterSpacing:'0.15em', textTransform:'uppercase', fontFamily:'var(--font-display)', marginTop:2 }}>{isWinter(m) ? 'Winter Special · 1 per day' : `of ${total} remaining`}</div>
                     </div>
                     {m && remaining > 0 && !(m.expires_at && new Date(m.expires_at) < new Date()) && (
                       <button onClick={() => onBook(player)} className="btn-primary" style={{ padding:'12px 20px', fontSize:14 }}>

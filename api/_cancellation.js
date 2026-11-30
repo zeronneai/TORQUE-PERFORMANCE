@@ -14,6 +14,7 @@
 export const CANCELLATION_RULES = {
   '2026-09': {
     stand:  { kind: 'none' },
+    winter: { kind: 'none' },          // Winter Special: cancel anytime, ends at period end
     m6:     { kind: 'buyout_remaining' },
     m12:    { kind: 'fee_capped', capMonths: 3 },
     annual: { kind: 'refuse' },
@@ -22,6 +23,7 @@ export const CANCELLATION_RULES = {
   '12-Month':          { m12: { kind: 'fee_capped', capMonths: 2 } },
   '6-Month':           { m6:  { kind: 'buyout_remaining' } },
   'Month-to-Month':    { stand: { kind: 'none' } },
+  'Winter Special (Monthly)': { winter: { kind: 'none' } },   // label stored on Winter Special waivers
   'Annual (Lump Sum)': { annual: { kind: 'refuse' } },
 };
 

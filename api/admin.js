@@ -470,7 +470,7 @@ async function expireOneTime(res) {
 // one row per player, sessions reset, access until paid_on + 1 month (monthly) or
 // + 12 months (annual). stripe_payment_id keeps the invoice id (in_...) or 'manual'.
 // The nightly job expires these too when the month or year runs out.
-const PKG_SESSIONS = { 'Package A': 4, 'Package AA': 8, 'Package AAA': 12, 'Package MLB': 20 };
+const PKG_SESSIONS = { 'Package A': 4, 'Package AA': 8, 'Package AAA': 12, 'Package MLB': 20, 'Winter Special': 31 };
 async function paymentRecord(b, userId, res) {
   const parentId = String(b.parentId || '');
   const kidName = String(b.kidName || '').trim();

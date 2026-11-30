@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { handleTeamCheckout } from './_team.js';
+import { winterPriceId, WINTER_SALES_END } from './_winter.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const supabase = createClient(
@@ -29,7 +30,15 @@ export default async function handler(req, res) {
     }
   }
 
-  const { userId, kidName, priceId, sibling, billingType } = req.body;
+  let { userId, kidName, priceId, sibling, billingType } = req.body;
+
+  // Winter Special: monthly subscription at $415, sold until Jan 31, 2027. No sibling coupon.
+  const winter = billingType === 'winter' || priceId === 'winter';
+  if (winter) {
+    if (new Date() >= WINTER_SALES_END) return res.status(400).json({ error: 'The Winter Special is no longer available.' });
+    try { priceId = await winterPriceId(stripe); billingType = 'winter'; sibling = false; }
+    catch (e) { console.error('[create-checkout] winter price:', e.message); return res.status(500).json({ error: 'Could not start checkout.' }); }
+  }
   if (!userId || !kidName || !priceId) {
     return res.status(400).json({ error: 'Missing required fields: userId, kidName, priceId' });
   }
@@ -40,7 +49,7 @@ export default async function handler(req, res) {
     // One-time upfront payments (no autopay): 'annual' (12-month lump sum) and 'stand'
     // (month-to-month, renewed manually). 'm6'/'m12' stay recurring subscriptions.
     // Webhook keys expiry off priceId (PRICE_INFO.months), NOT session.mode — must stay in sync.
-    const mode = (billingType === 'annual' || billingType === 'stand') ? 'payment' : 'subscription';
+    const mode = (billingType === 'annual' || billingType === 'stand') ? 'payment' : 'subscription';   // 'winter' = subscription
 
     const sessionParams = {
       mode,
@@ -50,7 +59,9 @@ export default async function handler(req, res) {
       cancel_url:          CANCEL_URL,
     };
 
-    if (sibling) {
+    if (winter) {
+      sessionParams.subscription_data = { metadata: { torque_package: 'Winter Special', kid_name: kidName } };
+    } else if (sibling) {
       // Locks 50% sibling coupon — hides the promo-code field so it can't be removed.
       // Never set both discounts and allow_promotion_codes (Stripe rejects it).
       sessionParams.discounts = [{ coupon: 'A5V5CD9F' }];

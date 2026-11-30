@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { teamCheckoutCompleted, teamInvoicePaid, teamSubUpdated, teamPaymentFailed } from './_team.js';
+import { isWinterPrice, WINTER_INFO } from './_winter.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const supabase = createClient(
@@ -28,7 +29,7 @@ async function getRawBody(readable) {
 // time (see checkout.session.completed, invoice.payment_succeeded, verify-payment).
 //   stand  → month-to-month, term_months null   m6 → 6   m12 → 12   annual → 12 (prepaid)
 // Sessions per package as set in the app (Families > Manage). Used on renewals.
-const APP_PACKAGE_SESSIONS = { 'Package A': 4, 'Package AA': 8, 'Package AAA': 12, 'Package MLB': 20 };
+const APP_PACKAGE_SESSIONS = { 'Package A': 4, 'Package AA': 8, 'Package AAA': 12, 'Package MLB': 20, 'Winter Special': 31 };
 
 const PRICE_INFO = {
   // PACKAGE A (live)
@@ -102,8 +103,13 @@ async function sendAlert({ subject, parentId, kidName, priceId, sessionId, error
   }
 }
 
+// PRICE_INFO, plus the Winter Special price (created on the fly, found by its lookup_key).
+async function priceInfo(priceId) {
+  return PRICE_INFO[priceId] || ((await isWinterPrice(stripe, priceId)) ? WINTER_INFO : undefined);
+}
+
 async function upsertMembership({ parentId, kidName, priceId, ts, stripeSessionId, stripePaymentId }) {
-  const info = PRICE_INFO[priceId];
+  const info = await priceInfo(priceId);
   if (!info) {
     const errorMsg = `unrecognized price ID "${priceId}" — add it to PRICE_INFO`;
     console.error(`[webhook] UNRECOGNIZED PRICE ID: "${priceId}" — parent: ${parentId}, kid: ${kidName}, session: ${stripeSessionId}. Add this price ID to PRICE_INFO to process the payment.`);
@@ -356,7 +362,7 @@ export default async function handler(req, res) {
         console.error('[webhook] subscription retrieve failed:', subId, e.message);
       }
       if (!priceId) priceId = invoice.lines?.data?.[0]?.price?.id ?? null;  // secondary fallback
-      let info = PRICE_INFO[priceId];
+      let info = await priceInfo(priceId);
 
       const { data: existing } = await supabase
         .from('player_memberships')
