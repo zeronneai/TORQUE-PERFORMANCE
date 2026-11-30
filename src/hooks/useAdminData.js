@@ -67,6 +67,8 @@ export const PACK_INFO = {
   'AAA': { sessions: 12, price: 440, color: '#f39c12' },
   'MLB': { sessions: 20, price: 600, color: '#a78bfa' },
 }
+// Memberships store the full name ("Package A"); accept both spellings.
+for (const k of Object.keys(PACK_INFO)) PACK_INFO[`Package ${k}`] = PACK_INFO[k]
 
 // Vibrant palette for KPI blocks / charts (light theme). fg = text color that
 // meets contrast on that block (dark navy on light-ish blocks, white on dark-enough).
