@@ -4,6 +4,7 @@ import { listContent, contentAction } from './_content.js';
 import { askTorque } from './_ask.js';
 import { shopAction } from './_shop-admin.js';
 import { memberDelete } from './_member-delete.js';
+import { familyCounts } from './_families.js';
 import { createClerkClient } from '@clerk/clerk-sdk-node';
 import { getVerifiedUserId } from './_auth.js';
 
@@ -357,9 +358,10 @@ async function metricsReport(req, res) {
   const startOf = (m) => m.created_at || m.term_start || m.purchased_at;
   const cancelOf = (m) => m.cancel_requested_at || m.canceled_at;
   const L = leads || [], M = members || [], T = teams || [];
-  const newMembers = M.filter((m) => inRange(startOf(m), since));
-  const prevMembers = M.filter((m) => inRange(startOf(m), prevSince, since));
-  const cancels = M.filter((m) => inRange(cancelOf(m), since));
+  // Families, not rows: renewals, package changes and cleanup re-records are not "new".
+  const famCur = familyCounts(M, since), famPrev = familyCounts(M, prevSince, since);
+  const newMembers = famCur.newRows;
+  const cancels = M.filter((m) => inRange(cancelOf(m), since) && famCur.canceledIds.includes(m.parent_id));
   const leadsCur = L.filter((l) => inRange(l.created_at, since));
   const leadsPrev = L.filter((l) => inRange(l.created_at, prevSince, since));
 
@@ -378,13 +380,13 @@ async function metricsReport(req, res) {
     } : null,
     members: members ? {
       active: M.filter((m) => m.status === 'active').length,
-      new: newMembers.length,
-      previousNew: prevMembers.length,
+      new: famCur.newFamilies,
+      previousNew: famPrev.newFamilies,
       byDay: series(newMembers, startOf),
       newByPackage: count(newMembers, (m) => m.package_name),
       newByPlan: count(newMembers, (m) => ({ stand: 'Mensual', m6: '6 meses', m12: '12 meses', annual: 'Anual' })[m.billing_type] || m.billing_type || 'Sin plan'),
       activeByPackage: count(M.filter((m) => m.status === 'active'), (m) => m.package_name),
-      cancellations: cancels.length,
+      cancellations: famCur.canceledFamilies,
       cancelReasons: count(cancels, (m) => m.cancel_reason),
     } : null,
     teams: teams ? { active: T.filter((t) => t.status === 'active').length, new: T.filter((t) => inRange(t.started_at || t.created_at, since)).length } : null,
@@ -418,7 +420,7 @@ async function payingNow() {
   const now = Date.now(), since = Math.floor((now - 31 * 86400000) / 1000);
   const [{ data: profiles }, { data: mems }] = await Promise.all([
     supabase.from('profiles').select('id, email'),
-    supabase.from('player_memberships').select('parent_id, kid_name, status, stripe_payment_id'),
+    supabase.from('player_memberships').select('*'),   // all columns: start/cancel dates vary by how the row was made
   ]);
   const emailToPid = new Map((profiles || []).filter(p => p.email).map(p => [p.email.trim().toLowerCase(), p.id]));
   const byPayment = new Map((mems || []).filter(m => m.stripe_payment_id).map(m => [m.stripe_payment_id, m]));
@@ -446,7 +448,8 @@ async function payingNow() {
     if (m) payingKids.add(kidKey(m));
   }
   const appActiveKids = new Set((mems || []).filter(m => m.status === 'active').map(kidKey));
-  return { ok: true, payingFamilies: paying.size, payingPlayers: payingKids.size, appActivePlayers: appActiveKids.size, membershipRevenue31d: Math.round(revenue / 100), asOf: new Date().toISOString() };
+  const fam = familyCounts(mems, new Date(now - 30 * 86400000));
+  return { ok: true, newFamilies30d: fam.newFamilies, canceledFamilies30d: fam.canceledFamilies, payingFamilies: paying.size, payingPlayers: payingKids.size, appActivePlayers: appActiveKids.size, membershipRevenue31d: Math.round(revenue / 100), asOf: new Date().toISOString() };
 }
 
 // ── Nightly: one-time packages and hand-recorded invoices whose paid period ended (3-day grace) → expired ──

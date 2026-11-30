@@ -349,6 +349,8 @@ export default function AdminDashboard() {
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))', gap:'var(--space-4)', marginBottom:'var(--space-8)' }}>
         <StatCard label="Paying Families"   value={paying ? paying.payingFamilies : '…'} sub={paying ? `${paying.payingPlayers} players paid last 31 days` : 'checking Stripe'} icon="✅" block={VIBRANT.green} />
         <StatCard label="Paid Last 31 Days" value={paying ? `$${paying.membershipRevenue31d.toLocaleString()}` : '…'} sub="memberships, from Stripe" icon="💵" block={VIBRANT.purple} />
+        <StatCard label="New Families"      value={paying ? (paying.newFamilies30d ?? '–') : '…'} sub="first package, last 30 days" icon="🆕" block={VIBRANT.blue} />
+        <StatCard label="Canceled"          value={paying ? (paying.canceledFamilies30d ?? '–') : '…'} sub="families who left, last 30 days" icon="👋" block={{ bg: "#334155", fg: "#FFFFFF" }} />
         <StatCard label="Active Players"    value={activeMembers}                   sub="active in the app"  icon="⚾" block={VIBRANT.teal || VIBRANT.green} />
         <StatCard label="Today's Check-ins" value={todayCheckins.length}            sub="so far today"        icon="✅" block={VIBRANT.blue} />
         <StatCard label="Est. Monthly"      value={`$${monthlyRevenue.toLocaleString()}`} sub="list price of active" icon="💰" block={VIBRANT.red} />
