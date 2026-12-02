@@ -30,7 +30,7 @@ begin
   ) then
     alter table public.player_memberships
       add constraint player_memberships_billing_type_chk
-      check (billing_type is null or billing_type in ('stand','m6','m12','annual')) not valid;
+      check (billing_type is null or billing_type in ('stand','m6','m12','annual','winter')) not valid;
   end if;
 end $$;
 
